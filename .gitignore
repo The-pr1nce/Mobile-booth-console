@@ -1,0 +1,16 @@
+# Large demo videos (GitHub rejects files over 100 MB)
+*.mp4
+
+# Node
+node_modules/
+
+# SQLite runtime files (the database is created on first run)
+*.db
+*.db-shm
+*.db-wal
+
+# OS / editor noise
+desktop.ini
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wina Bwangu — Mobile Booth Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- Toasts render here, positioned fixed, independent of page markup -->
+<div id="toast-region" aria-live="polite"></div>
+
+<div class="app-shell">
+
+  <!-- ============================================================
+       SIDEBAR: fluid navigation between pages, no page reloads
+       ============================================================ -->
+  <nav class="sidebar">
+    <div class="brand">Wina<span>Bwangu</span><small>Mobile Booth Console</small></div>
+    <ul class="nav-list">
+      <li><button class="nav-btn active" data-page="dashboard">Dashboard</button></li>
+      <li><button class="nav-btn" data-page="new-transaction">New Transaction</button></li>
+      <li><button class="nav-btn" data-page="transactions">Transactions Log</button></li>
+      <li><button class="nav-btn" data-page="reference">Booths &amp; Services</button></li>
+    </ul>
+    <div class="sidebar-footer">
+      Feb 2021 booth data<br />
+      <span class="data-source-tag" id="data-source-tag">source: local</span>
+    </div>
+  </nav>
+
+  <main class="content">
+
+    <!-- ============================================================
+         PAGE: DASHBOARD
+         ============================================================ -->
+    <section id="page-dashboard" class="page active">
+      <div class="page-header">
+        <h1>Dashboard</h1>
+        <p>Cumulative performance across all mobile booths and services.</p>
+      </div>
+
+      <div class="tile-row" id="summary-tiles"><!-- filled by renderSummaryTiles() --></div>
+
+      <div class="panel">
+        <h2>Service credit limits — cumulative usage vs monthly limit</h2>
+        <div id="limit-bars"><!-- filled by renderLimitBars() --></div>
+      </div>
+
+      <div class="panel">
+        <h2>Tax obligations — total tax accrued per service</h2>
+        <p class="panel-sub">Requirement (d): amounts after tax, visualised as data bars.</p>
+        <div id="tax-bars"><!-- filled by renderTaxBars() --></div>
+      </div>
+
+      <div class="panel">
+        <h2>Revenue share by service</h2>
+        <div class="chart-row">
+          <canvas id="pie-canvas" width="220" height="220"></canvas>
+          <div class="legend" id="pie-legend"><!-- filled by renderPieChart() --></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Cumulative revenue by booth</h2>
+        <table>
+          <thead><tr><th>Booth</th><th>Location</th><th>Transactions</th><th>Cumulative Revenue (K)</th></tr></thead>
+          <tbody id="booth-revenue-body"><!-- filled by renderBoothRevenue() --></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Service frequency by booth</h2>
+        <div class="table-scroll">
+          <table id="frequency-table">
+            <thead><tr id="frequency-head"></tr></thead>
+            <tbody id="frequency-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PAGE: NEW TRANSACTION (form + validation + feedback)
+         ============================================================ -->
+    <section id="page-new-transaction" class="page">
+      <div class="page-header">
+        <h1>New Transaction</h1>
+        <p>Booth and Service dropdowns cascade automatically; Transaction ID and Tax are computed for you.</p>
+      </div>
+
+      <form id="transaction-form" class="panel" novalidate>
+        <div class="form-grid">
+
+          <div class="field">
+            <label for="txn-id">Transaction ID (auto-generated)</label>
+            <input type="text" id="txn-id" readonly />
+          </div>
+
+          <div class="field">
+            <label for="txn-booth">Mobile Booth</label>
+            <select id="txn-booth" required>
+              <option value="">Select a booth…</option>
+            </select>
+            <span class="error-msg" id="err-booth"></span>
+          </div>
+
+          <div class="field">
+            <label for="txn-location">Location</label>
+            <input type="text" id="txn-location" readonly placeholder="Auto-filled from booth" />
+          </div>
+
+          <div class="field">
+            <label for="txn-service">Service</label>
+            <select id="txn-service" required disabled>
+              <option value="">Select a booth first…</option>
+            </select>
+            <span class="error-msg" id="err-service"></span>
+          </div>
+
+          <div class="field">
+            <label for="txn-revenue-rate">Revenue per Kwacha</label>
+            <input type="text" id="txn-revenue-rate" readonly placeholder="Auto-filled from service" />
+          </div>
+
+          <div class="field">
+            <label for="txn-amount">Transaction Amount (K)</label>
+            <input type="number" id="txn-amount" min="0" step="0.01" placeholder="e.g. 1500" />
+            <span class="error-msg" id="err-amount"></span>
+          </div>
+
+          <div class="field">
+            <label for="txn-tax">Amount after Tax (5%)</label>
+            <input type="text" id="txn-tax" readonly placeholder="Calculated automatically" />
+          </div>
+
+          <div class="field full">
+            <label>Credit Availability</label>
+            <div id="feasibility-indicator" class="feasibility-indicator idle">Select a service and enter an amount to check.</div>
+          </div>
+
+          <div class="field full">
+            <button type="submit" class="btn">Record Transaction</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ============================================================
+         PAGE: TRANSACTIONS LOG
+         ============================================================ -->
+    <section id="page-transactions" class="page">
+      <div class="page-header">
+        <h1>Transactions Log</h1>
+        <p id="transactions-count"></p>
+      </div>
+      <div class="log-toolbar">
+        <input type="text" id="txn-search" class="search-input" placeholder="Search by ID, booth or service…" />
+        <button id="export-btn" class="btn secondary" type="button">Export transaction data (CSV)</button>
+      </div>
+      <div class="panel table-scroll">
+        <table>
+          <thead><tr><th class="mono">ID</th><th>Booth</th><th>Location</th><th>Service</th><th>Rate</th><th>Amount (K)</th><th>After Tax (K)</th></tr></thead>
+          <tbody id="transactions-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PAGE: REFERENCE DATA
+         ============================================================ -->
+    <section id="page-reference" class="page">
+      <div class="page-header">
+        <h1>Booths &amp; Services</h1>
+        <p>Reference data from the case study — which services each booth offers.</p>
+      </div>
+      <div class="panel">
+        <h2>Service catalogue</h2>
+        <table>
+          <thead><tr><th>Service</th><th>Monthly Limit (K)</th><th>Revenue per Kwacha</th></tr></thead>
+          <tbody id="service-catalogue-body"></tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h2>Booth offerings</h2>
+        <table>
+          <thead><tr><th>Booth</th><th>Location</th><th>Services offered</th></tr></thead>
+          <tbody id="booth-offerings-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
